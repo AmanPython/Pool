@@ -1,0 +1,107 @@
+[gd_scene load_steps=5 format=3 uid="uid://b5kes2tbj54pf"]
+
+[ext_resource type="Script" uid="uid://du3xdwdivdl0g" path="res://scripts/Main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://qhvg6rlm4bxl" path="res://scripts/CueStick.gd" id="2_cue"]
+[ext_resource type="PackedScene" uid="uid://cunl5oawtdumj" path="res://assets/pool_table_static.glb" id="3_table"]
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 1
+background_color = Color(0.07, 0.06, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.5, 0.5, 0.55, 1)
+ambient_light_energy = 0.55
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766, -0.643, 0, 0.321, 0.383, -0.866, 0.557, 0.663, 0.5, 0, 3, 0)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="OmniLight3D" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+light_color = Color(1, 0.95, 0.8, 1)
+light_energy = 2.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.588, 0.809, 0, -0.809, 0.588, 0, 2.8, 2.1)
+fov = 55.0
+
+[node name="PoolTableVisual" parent="." instance=ExtResource("3_table")]
+
+[node name="TableBody" type="StaticBody3D" parent="."]
+
+[node name="Balls" type="Node3D" parent="."]
+
+[node name="CueStick" type="Node3D" parent="."]
+script = ExtResource("2_cue")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="PanelContainer" parent="HUD"]
+offset_right = 180.0
+offset_bottom = 90.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TurnLabel" type="Label" parent="HUD/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 0, 1)
+theme_override_font_sizes/font_size = 22
+text = "▶  Player 1's Turn"
+
+[node name="P1Label" type="Label" parent="HUD/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "P1 · Unassigned"
+
+[node name="P2Label" type="Label" parent="HUD/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "P2 · Unassigned"
+
+[node name="PowerPanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -130.0
+offset_top = -68.0
+offset_right = 130.0
+offset_bottom = -10.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/PowerPanel"]
+layout_mode = 2
+
+[node name="PowerTitle" type="Label" parent="HUD/PowerPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "POWER"
+horizontal_alignment = 1
+
+[node name="PowerBar" type="ProgressBar" parent="HUD/PowerPanel/VBox"]
+custom_minimum_size = Vector2(240, 20)
+layout_mode = 2
+max_value = 1.0
+
+[node name="MessageLabel" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -24.0
+offset_right = 300.0
+offset_bottom = 24.0
+theme_override_colors/font_color = Color(1, 1, 0, 1)
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
