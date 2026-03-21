@@ -14,8 +14,8 @@ extends Node3D
 @export var TABLE_Y:       float = 0.77907 # Y : exact calculated felt surface top
 @export var RAIL_H:        float = 0.055
 @export var RAIL_T:        float = 0.07
-@export var POCKET_INSET:  float = 0.09
-@export var POCKET_RADIUS: float = 0.075
+@export var POCKET_INSET:  float = -0.02
+@export var POCKET_RADIUS: float = 0.06
 
 # ── Rack layout ──────────────────────────────────────────────────────
 const RACK := [
@@ -42,6 +42,9 @@ var _initial_drop:  bool  = true     # true while we wait for opening rack to se
 
 # ═════════════════════════════════════════════════════════════════════
 func _ready() -> void:
+	_camera.global_position = Vector3(0.0, 4.0, 0.0)
+	_camera.look_at(Vector3.ZERO, Vector3.FORWARD)
+	
 	_build_table_collision()
 	_setup_pockets()
 	_spawn_balls()
@@ -100,8 +103,8 @@ func _setup_pockets() -> void:
 	var hl := TABLE_LENGTH * 0.5 - POCKET_INSET
 	var pts: Array[Vector3] = [
 		Vector3(-hl, py, -hw), Vector3(-hl, py,  hw),
-		Vector3(0.0, py, -(TABLE_WIDTH * 0.5 + 0.01)),
-		Vector3(0.0, py,   TABLE_WIDTH * 0.5 + 0.01),
+		Vector3(0.0, py, -hw),
+		Vector3(0.0, py,  hw),
 		Vector3( hl, py, -hw), Vector3( hl, py,  hw),
 	]
 	for pos in pts:
@@ -113,7 +116,41 @@ func _setup_pockets() -> void:
 		area.add_child(cs)
 		area.position = pos
 		area.body_entered.connect(_on_pocket_entered)
+		
+		# Visible pocket circle
+		var mesh_inst := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = POCKET_RADIUS
+		cyl.bottom_radius = POCKET_RADIUS
+		cyl.height = 0.005
+		mesh_inst.mesh = cyl
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.1, 0.1, 0.1, 0.95)
+		mesh_inst.material_override = mat
+		mesh_inst.position = Vector3(0, -0.015, 0)
+		area.add_child(mesh_inst)
+		
 		add_child(area)
+
+	# --- Out of bounds floor ---
+	var oob_area := Area3D.new()
+	var oob_cs   := CollisionShape3D.new()
+	var oob_box  := BoxShape3D.new()
+	oob_box.size = Vector3(50.0, 2.0, 50.0)
+	oob_cs.shape = oob_box
+	oob_area.add_child(oob_cs)
+	oob_area.position = Vector3(0.0, -2.0, 0.0)
+	oob_area.body_entered.connect(_on_out_of_bounds_entered)
+	add_child(oob_area)
+
+func _on_out_of_bounds_entered(body: Node3D) -> void:
+	if body is RigidBody3D and body.has_method("pocket") and not body.is_pocketed:
+		if body.ball_number == 0:
+			GameManager.on_ball_pocketed(body)
+		else:
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.global_position = body.original_position
 
 func _on_pocket_entered(body: Node3D) -> void:
 	if body is RigidBody3D and body.has_method("pocket") and not body.is_pocketed:
@@ -164,6 +201,7 @@ func _create_ball(num: int, pos: Vector3) -> RigidBody3D:
 
 	_balls_root.add_child(body)     # add to tree FIRST
 	body.global_position = pos      # THEN set world position
+	body.original_position = pos    # Track for respawning later
 	return body
 
 # ── Cue stick ────────────────────────────────────────────────────────
@@ -221,7 +259,7 @@ func _handle_cue_placement() -> void:
 	if t < 0:
 		return
 	var hit := ro + rd * t
-	hit.x = clampf(hit.x, -TABLE_LENGTH * 0.5 + BALL_RADIUS, 0.0)
+	hit.x = clampf(hit.x, -TABLE_LENGTH * 0.5 + BALL_RADIUS, TABLE_LENGTH * 0.5 - BALL_RADIUS)
 	hit.z = clampf(hit.z, -TABLE_WIDTH  * 0.5 + BALL_RADIUS, TABLE_WIDTH * 0.5 - BALL_RADIUS)
 	GameManager.cue_ball.global_position = hit
 	GameManager.cue_ball.linear_velocity  = Vector3.ZERO

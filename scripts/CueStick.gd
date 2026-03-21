@@ -1,11 +1,11 @@
 extends Node3D
 
 # ── Config ────────────────────────────────────────────────────────────────────
-const CUE_GAP       := 0.06    # distance from cue tip to ball surface
-const CUE_LENGTH    := 1.45    # visual length of cue mesh
-@export var CUE_MESH_OFFSET: float = 0.725 # Z-offset from mesh origin to tip. Tweak this if the stick swings in an arc!
-@export var MAX_POWER: float = 4.0     # Maximum impulse (tuned down to prevent disappearing)
-const MAX_DRAG_PX   := 160.0   # pixel drag = full power
+const CUE_GAP := 0.06 # distance from cue tip to ball surface
+const CUE_LENGTH := 1.45 # visual length of cue mesh
+@export var CUE_MESH_OFFSET: float = 0.0 # Z-offset from mesh origin to tip. Tweak this if the stick swings in an arc!
+@export var MAX_POWER: float = 8.0 # Maximum impulse (tuned down to prevent disappearing)
+const MAX_DRAG_PX := 160.0 # pixel drag = full power
 
 # ── References ────────────────────────────────────────────────────────────────
 var cue_ball_ref: RigidBody3D = null
@@ -16,12 +16,12 @@ var aim_line_inst: MeshInstance3D = null
 
 # ── State ─────────────────────────────────────────────────────────────────────
 var aim_dir := Vector3(-1, 0, 0)
-var power   := 0.0
+var power := 0.0
 var charging := false
 var drag_start := Vector2.ZERO
 
 # ── Signals ───────────────────────────────────────────────────────────────────
-signal power_changed(t: float)   # 0..1
+signal power_changed(t: float) # 0..1
 signal shot_fired
 
 # ── Setup ─────────────────────────────────────────────────────────────────────
@@ -40,10 +40,13 @@ func setup(ball: RigidBody3D, cam: Camera3D) -> void:
 		var mesh_inst = scene.instantiate()
 		cue_visual.add_child(mesh_inst)
 		
-		# Counteract Blender export offset
+		# Fix imported mesh from Blender to point straight down Z-axis
 		for c in mesh_inst.get_children():
-			if c is Node3D and c.position.length() > 0.001:
-				mesh_inst.position = -c.position
+			if c is MeshInstance3D:
+				# Reset any weird offset and rotation
+				# The tip is at local Y=1.47. We want the stick to extend into +Z so the butt is far away.
+				c.rotation_degrees = Vector3(-90, 0, 0)
+				c.position = Vector3(0, 0, 1.47)
 				break
 
 # ── Aim Line ──────────────────────────────────────────────────────────────────
@@ -66,7 +69,7 @@ func _draw_aim_line() -> void:
 	var origin := cue_ball_ref.global_position
 	# Draw a dotted guide line in the shot direction
 	var step := 0.12
-	var gap  := 0.06
+	var gap := 0.06
 	var total := 2.5
 	var d := 0.0
 	while d < total:
@@ -94,16 +97,16 @@ func _process(_delta: float) -> void:
 func _update_aim() -> void:
 	if not camera:
 		return
-	var mp  := get_viewport().get_mouse_position()
-	var ro  := camera.project_ray_origin(mp)
-	var rd  := camera.project_ray_normal(mp)
+	var mp := get_viewport().get_mouse_position()
+	var ro := camera.project_ray_origin(mp)
+	var rd := camera.project_ray_normal(mp)
 	if abs(rd.y) < 0.001:
 		return
 	var t := (cue_ball_ref.global_position.y - ro.y) / rd.y
 	if t < 0:
 		return
 	var hit := ro + rd * t
-	var v   := hit - cue_ball_ref.global_position
+	var v := hit - cue_ball_ref.global_position
 	v.y = 0
 	# aim_dir = unit vector from ball toward mouse-hit
 	if v.length() > 0.01:
@@ -114,8 +117,7 @@ func _place_cue() -> void:
 		return
 	var pullback := (power / MAX_POWER) * 0.35
 	# tip_pos is where we mathematically want the actual TIP of the stick to be
-	var tip_pos   := cue_ball_ref.global_position - aim_dir * (CUE_GAP + pullback)
-	var butt_pos  := tip_pos - aim_dir * CUE_LENGTH
+	var tip_pos := cue_ball_ref.global_position - aim_dir * (CUE_GAP + pullback)
 	
 	# We push the visual mesh backwards by CUE_MESH_OFFSET along the same direction
 	# so that whatever the GLTF pivot point is, the physical tip aligns with tip_pos.
@@ -124,7 +126,7 @@ func _place_cue() -> void:
 	
 	if aim_dir.length() > 0.01:
 		# look_at aligns the node's local -Z axis towards the target
-		cue_visual.look_at(butt_pos, Vector3.UP)
+		cue_visual.look_at(cue_ball_ref.global_position, Vector3.UP)
 
 # ── Input ─────────────────────────────────────────────────────────────────────
 func _input(event: InputEvent) -> void:

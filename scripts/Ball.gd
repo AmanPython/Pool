@@ -3,6 +3,7 @@ extends RigidBody3D
 # Set by Main.gd when spawning
 @export var ball_number: int = 0
 var is_pocketed: bool = false
+var original_position: Vector3 = Vector3.ZERO
 
 func _ready() -> void:
 	# Smooth sphere collision is set by Main.gd (SphereShape3D).
