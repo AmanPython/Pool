@@ -104,7 +104,9 @@ func are_all_balls_stopped() -> bool:
 	for b in all_balls:
 		if not is_instance_valid(b) or b.is_pocketed:
 			continue
-		if b.linear_velocity.length() > 0.02 or b.angular_velocity.length() > 0.02:
+		if b.sleeping:
+			continue
+		if b.linear_velocity.length() > 0.1 or b.angular_velocity.length() > 0.1:
 			return false
 	return true
 

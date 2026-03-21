@@ -70,8 +70,8 @@ func _draw_aim_line() -> void:
 	var total := 2.5
 	var d := 0.0
 	while d < total:
-		var a: Vector3 = origin + (-aim_dir) * d
-		var b: Vector3 = origin + (-aim_dir) * minf(d + step, total)
+		var a: Vector3 = origin + aim_dir * d
+		var b: Vector3 = origin + aim_dir * minf(d + step, total)
 		aim_line_mesh.surface_set_color(Color(1, 0.95, 0.2, clampf(1.0 - d / total, 0.1, 0.85)))
 		aim_line_mesh.surface_add_vertex(a - global_position)
 		aim_line_mesh.surface_add_vertex(b - global_position)
@@ -105,10 +105,9 @@ func _update_aim() -> void:
 	var hit := ro + rd * t
 	var v   := hit - cue_ball_ref.global_position
 	v.y = 0
-	# aim_dir = unit vector from mouse-hit toward ball (cue faces this direction)
-	# Cue is placed on the mouse side, pointing at the ball
+	# aim_dir = unit vector from ball toward mouse-hit
 	if v.length() > 0.01:
-		aim_dir = (-v).normalized()   # tip points AWAY from mouse = toward ball
+		aim_dir = v.normalized()
 
 func _place_cue() -> void:
 	if not cue_visual or not cue_ball_ref:
@@ -155,7 +154,7 @@ func _shoot() -> void:
 		power = 0.0
 		power_changed.emit(0.0)
 		return
-	cue_ball_ref.apply_central_impulse(-aim_dir * power)
+	cue_ball_ref.apply_central_impulse(aim_dir * power)
 	GameManager.game_state = GameManager.GameState.SHOOTING
 	power = 0.0
 	power_changed.emit(0.0)

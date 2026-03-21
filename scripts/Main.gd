@@ -191,12 +191,19 @@ func _process(delta: float) -> void:
 			var min_wait := 0.5 if _initial_drop else 1.5
 			if _settle_timer > min_wait and GameManager.are_all_balls_stopped():
 				_settle_timer  = 0.0
-				_initial_drop  = false
-				GameManager.on_shot_complete()
-				_refresh_hud()
-				if GameManager.game_state == GameManager.GameState.AIMING:
-					_cue.set_cue_ball(GameManager.cue_ball)
+				if _initial_drop:
+					_initial_drop = false
+					GameManager.game_state = GameManager.GameState.AIMING
+					_refresh_hud()
+					if is_instance_valid(GameManager.cue_ball):
+						_cue.set_cue_ball(GameManager.cue_ball)
 					_show_message("")
+				else:
+					GameManager.on_shot_complete()
+					_refresh_hud()
+					if GameManager.game_state == GameManager.GameState.AIMING:
+						_cue.set_cue_ball(GameManager.cue_ball)
+						_show_message("")
 
 		GameManager.GameState.PLACING_CUE:
 			_handle_cue_placement()
